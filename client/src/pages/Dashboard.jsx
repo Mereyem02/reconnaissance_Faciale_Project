@@ -1,123 +1,110 @@
-// client/src/pages/DashboardPage.jsx
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Users, UserCheck, UserX, Clock, ShieldAlert, Footprints } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from 'recharts';
+import Header from '../components/Header';
+import StatCard from '../components/StatCard';
+import { Card, Spinner, ErrorBox, Badge, Avatar, Empty } from '../components/ui';
+import { useFetch } from '../hooks/useFetch';
+import { useRealtime } from '../hooks/useRealtime';
+import { fmtDay, fmtTime, ALERT_LABELS, SEVERITY_STYLES } from '../lib/format';
 
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import { UserPlus, AlertTriangle, Calendar,Users,
-  Settings,
-  LogOut,
- } from 'lucide-react';
- import { Line } from 'react-chartjs-2';
-import {
-  Chart as ChartJS,
-  LineElement,
-  PointElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend,
-} from 'chart.js';
-ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend);
+export default function Dashboard() {
+  const stats = useFetch('/stats/overview');
+  const alerts = useFetch('/alerts?resolved=false&limit=6', []);
+  const [feed, setFeed] = useState([]);
 
-  const chartData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-    datasets: [
-      {
-        label: 'Sales',
-        data: [20, 40, 25, 60, 75, 90],
-        fill: true,
-        borderColor: '#ec4899',
-        backgroundColor: 'rgba(252, 209, 233, 0.3)',
-        tension: 0.4,
-      },
-    ],
-  };
+  const push = (item) => setFeed((f) => [item, ...f].slice(0, 12));
+  useRealtime({
+    'attendance:new': (r) => {
+      push({ id: r._id, at: r.checkIn, text: `${r.employee?.name} a pointé (${r.late ? 'en retard' : "à l'heure"})`, tone: 'green' });
+      stats.reload();
+    },
+    'movement:new': (m) => push({ id: m._id, at: m.at, text: `${m.label} : ${m.fromZone || '—'} → ${m.toZone}`, tone: m.authorized ? 'slate' : 'red' }),
+    'alert:new': (a) => {
+      push({ id: a._id, at: a.createdAt, text: a.message, tone: 'red' });
+      alerts.setData((list) => [a, ...(list || [])].slice(0, 6));
+      stats.reload();
+    },
+  });
 
-import EmployeeList from '../components/EmployeeList';
-
-const DashboardPage = () => {
- const navigate = useNavigate();
-
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      navigate('/login');
-    }
-  }, []);
-  
-  const [employeeCount, setEmployeeCount] = useState(0);
-  const [alertCount, setAlertCount] = useState(0);
-  const [absentCount, setAbsentCount] = useState(0);
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const resEmployees = await axios.get('http://localhost:5000/api/employees/count/');
-        const resAlerts = await axios.get('http://localhost:5000/api/alerts/count/');
-        const resAbsents = await axios.get('http://localhost:5000/api/attendance/absents/');
-
-        setEmployeeCount(resEmployees.data.count);
-        setAlertCount(resAlerts.data.count);
-        setAbsentCount(resAbsents.data.count);
-      } catch (err) {
-        console.error('Erreur de chargement des statistiques:', err);
-      }
-    };
-
-    fetchStats();
-  }, []);
+  if (stats.loading && !stats.data) return <Spinner />;
+  if (stats.error) return <ErrorBox message={stats.error} onRetry={stats.reload} />;
+  const s = stats.data;
 
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">Système de Suivi des Employés</h1>
+    <div>
+      <Header title="Tableau de bord" subtitle={new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} />
 
-      {/* Statistiques */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-pink-500 text-white p-4 rounded-lg shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg">Total Employés</h2>
-              <p className="text-2xl font-bold">{employeeCount}</p>
-            </div>
-            <UserPlus size={32} />
-          </div>
-        </div>
-        <div className="bg-red-500 text-white p-4 rounded-lg shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg">Alertes Sécurité</h2>
-              <p className="text-2xl font-bold">{alertCount}</p>
-            </div>
-            <AlertTriangle size={32} />
-          </div>
-        </div>
-        <div className="bg-purple-500 text-white p-4 rounded-lg shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg">Absente</h2>
-              <p className="text-2xl font-bold">{absentCount}</p>
-            </div>
-            <Calendar size={32} />
-          </div>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <StatCard title="Employés" value={s.totalEmployees} hint={`${s.enrolled} visage(s) enregistré(s)`} icon={Users} />
+        <StatCard title="Présents" value={s.presentToday} icon={UserCheck} tone="green" />
+        <StatCard title="Absents" value={s.absentToday} icon={UserX} tone="slate" />
+        <StatCard title="Retards" value={s.lateToday} icon={Clock} tone="amber" />
+        <StatCard title="Alertes ouvertes" value={s.openAlerts} icon={ShieldAlert} tone="red" />
+        <StatCard title="Mouvements" value={s.movementsToday} hint="aujourd'hui" icon={Footprints} tone="indigo" />
       </div>
 
-      {/* Liste Employés */}
-      <div>
-        <h2 className="text-xl font-bold mb-4">Suivi des employés</h2>
-        <EmployeeList />
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Chart */}
-          <div className="bg-white rounded-xl shadow p-6 col-span-2">
-            <h2 className="text-lg font-semibold mb-4">Monthly Sales</h2>
-            <Line data={chartData} />
+      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+        <Card className="p-6 xl:col-span-2">
+          <h2 className="mb-4 font-semibold text-slate-900">Présences — 7 derniers jours</h2>
+          <div className="h-72">
+            <ResponsiveContainer>
+              <BarChart data={s.attendanceTrend.map((d) => ({ ...d, label: fmtDay(d.day) }))}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Legend />
+                <Bar dataKey="present" name="Présents" stackId="a" fill="#10b981" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="absent" name="Absents" stackId="a" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-</div>
-      
+        </Card>
+
+        <Card className="p-6">
+          <h2 className="mb-4 font-semibold text-slate-900">Activité en temps réel</h2>
+          {feed.length === 0 ? (
+            <Empty>Les pointages, mouvements et alertes apparaîtront ici en direct.</Empty>
+          ) : (
+            <ul className="space-y-3">
+              {feed.map((f) => (
+                <li key={f.id} className="flex gap-3 text-sm">
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${{ green: 'bg-emerald-500', red: 'bg-red-500', slate: 'bg-slate-400' }[f.tone]}`} />
+                  <span className="flex-1 text-slate-700">{f.text}</span>
+                  <span className="text-xs text-slate-400">{fmtTime(f.at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card className="mt-6 p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-semibold text-slate-900">Dernières alertes non traitées</h2>
+          <Link to="/alerts" className="text-sm font-medium text-blue-600 hover:underline">
+            Tout voir
+          </Link>
+        </div>
+        {!alerts.data?.length ? (
+          <Empty>Aucune alerte ouverte 🎉</Empty>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {alerts.data.map((a) => (
+              <li key={a._id} className="flex items-center gap-4 py-3">
+                <Avatar name={a.employee?.name || '?'} photo={a.employee?.photo} size="h-9 w-9" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-slate-800">{a.message}</p>
+                  <p className="text-xs text-slate-400">{a.camera || '—'} · {fmtTime(a.createdAt)}</p>
+                </div>
+                <Badge className={SEVERITY_STYLES[a.severity]}>{ALERT_LABELS[a.type]}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
-    
   );
-  
-};
-
-export default DashboardPage;
+}
