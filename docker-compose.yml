@@ -1,0 +1,40 @@
+# Full stack: MongoDB + Express API + React front-end.
+#   cp .env.example .env   (set JWT_SECRET)
+#   docker compose up --build
+#   docker compose exec server npm run seed
+# Then open http://localhost:8080 (the browser only allows the webcam on localhost or HTTPS).
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/facetrack
+      CLIENT_ORIGIN: http://localhost:8080
+    ports:
+      - "5000:5000"
+    volumes:
+      - photos:/app/public/images
+    depends_on:
+      - mongo
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: http://localhost:5000
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo-data:
+  photos:

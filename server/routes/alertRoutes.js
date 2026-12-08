@@ -1,22 +1,10 @@
 const express = require('express');
+const c = require('../controllers/alertController');
+
 const router = express.Router();
-const { getAllAlerts, reportAlert } = require('../controllers/alertController');
-const alertController = require('../controllers/alertController');
 
-
-router.get('/count', async (req, res) => {
-  try {
-    // Comptez le nombre d'alertes
-    const count = await Alert.countDocuments();
-    res.json({ count });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Erreur serveur' });
-  }
-});
-
-router.get('/', getAllAlerts);
-router.post('/', reportAlert);
-router.get('/alerts/count', alertController.getAlertCount);
+router.get('/', c.list);
+router.post('/', c.create);
+router.patch('/:id/resolve', c.resolve);
 
 module.exports = router;

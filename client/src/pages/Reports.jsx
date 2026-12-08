@@ -1,90 +1,157 @@
-import React, { useState, useEffect } from "react";
-import { PieChart, Pie, Cell, Legend, Tooltip } from "recharts";
-import Header from "../components/Header";
+import { useEffect, useMemo, useState } from 'react';
+import { FileDown, FileSpreadsheet } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import Header from '../components/Header';
+import { Card, Spinner, ErrorBox, Empty } from '../components/ui';
+import { api, errorMessage } from '../lib/api';
 
-const COLORS = ["#00C49F", "#FF8042"];
-
-const Reports = () => {
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [data, setData] = useState([
-    { name: "Présents", value: 0 },
-    { name: "Absents", value: 0 },
-  ]);
-
-  const getWeekRange = (date) => {
-    const start = new Date(date);
-    const end = new Date(date);
-    start.setDate(start.getDate() - start.getDay()); // dimanche
-    end.setDate(start.getDate() + 6); // samedi
-    return { start, end };
-  };
-
-  // 🧪 API simulée : récupère les statistiques selon la semaine sélectionnée
-const fetchReportData = async (startDate, endDate) => {
-  try {
-    const response = await fetch('http://localhost:5000/api/employees/');
-    if (!response.ok) throw new Error('Erreur chargement');
-    const employees = await response.json();
-
-    // Calculer les statistiques
-    const presents = employees.filter(employee => employee.present).length;
-    const absents = employees.length - presents;
-
-    setData([
-      { name: "Présents", value: presents },
-      { name: "Absents", value: absents },
-    ]);
-  } catch (error) {
-    console.error(error);
-  }
+const isoDay = (d) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+function workingDays(from, to) {
+  let n = 0;
+  for (let d = new Date(`${from}T12:00:00`); d <= new Date(`${to}T12:00:00`); d.setDate(d.getDate() + 1)) {
+    if (d.getDay() !== 0) n += 1; // Monday–Saturday
+  }
+  return n;
+}
 
-  // ⏳ Mise à jour des données lorsque la semaine change
+const avgTime = (dates) => {
+  if (!dates.length) return '—';
+  const mins = dates.reduce((s, d) => s + d.getHours() * 60 + d.getMinutes(), 0) / dates.length;
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(Math.round(mins % 60)).padStart(2, '0')}`;
+};
+
+export default function Reports() {
+  const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 6 * 86400000)));
+  const [to, setTo] = useState(() => isoDay(new Date()));
+  const [state, setState] = useState({ loading: true, error: null, employees: [], records: [] });
+
   useEffect(() => {
-    const { start, end } = getWeekRange(selectedDate);
-    fetchReportData(start, end);
-  }, [selectedDate]);
+    let cancelled = false;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    Promise.all([api.get('/employees'), api.get('/attendance', { params: { from, to } })])
+      .then(([e, a]) => !cancelled && setState({ loading: false, error: null, employees: e.data, records: a.data }))
+      .catch((err) => !cancelled && setState((s) => ({ ...s, loading: false, error: errorMessage(err) })));
+    return () => {
+      cancelled = true;
+    };
+  }, [from, to]);
 
+  const days = workingDays(from, to);
+  const rows = useMemo(
+    () =>
+      state.employees.map((e) => {
+        const recs = state.records.filter((r) => String(r.employee?._id) === String(e._id));
+        const present = recs.length;
+        return {
+          id: e._id,
+          matricule: e.matricule,
+          name: e.name,
+          department: e.department || '—',
+          present,
+          absent: Math.max(0, days - present),
+          late: recs.filter((r) => r.late).length,
+          rate: days ? Math.round((present / days) * 100) : 0,
+          avgIn: avgTime(recs.map((r) => new Date(r.checkIn))),
+        };
+      }),
+    [state, days]
+  );
+
+  const columns = ['Matricule', 'Nom', 'Département', 'Jours présents', 'Absences', 'Retards', 'Taux', 'Arrivée moy.'];
+  const toArray = (r) => [r.matricule, r.name, r.department, r.present, r.absent, r.late, `${r.rate}%`, r.avgIn];
+
+  async function exportPdf() {
+    const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('Rapport de présence', 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Période : ${from} au ${to} (${days} jours ouvrés)`, 14, 26);
+    autoTable(doc, { startY: 32, head: [columns], body: rows.map(toArray), styles: { fontSize: 9 }, headStyles: { fillColor: [37, 99, 235] } });
+    doc.save(`presence_${from}_${to}.pdf`);
+  }
+
+  function exportCsv() {
+    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [columns, ...rows.map(toArray)].map((r) => r.map(esc).join(';')).join('\n');
+    const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `presence_${from}_${to}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div>
-      <Header title="Rapports" subtitle="Analyses et statistiques" />
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold text-gray-700 mb-4 md:mb-0">
-            Statistiques hebdomadaires
-          </h2>
-          
+      <Header
+        title="Rapports"
+        subtitle={`${days} jour(s) ouvré(s) sur la période`}
+        actions={
+          <>
+            <input type="date" className="input !w-auto" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+            <input type="date" className="input !w-auto" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+            <button onClick={exportCsv} disabled={!rows.length} className="btn-secondary flex items-center gap-2">
+              <FileSpreadsheet className="h-4 w-4" /> CSV
+            </button>
+            <button onClick={exportPdf} disabled={!rows.length} className="btn-primary flex items-center gap-2">
+              <FileDown className="h-4 w-4" /> PDF
+            </button>
+          </>
+        }
+      />
+      {state.loading ? (
+        <Spinner />
+      ) : state.error ? (
+        <ErrorBox message={state.error} />
+      ) : rows.length === 0 ? (
+        <Card>
+          <Empty>Aucune donnée.</Empty>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          <Card className="p-6">
+            <h2 className="mb-4 font-semibold text-slate-900">Taux de présence par employé</h2>
+            <div className="h-72">
+              <ResponsiveContainer>
+                <BarChart data={rows}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                  <YAxis unit="%" domain={[0, 100]} tick={{ fontSize: 12 }} />
+                  <Tooltip formatter={(v) => `${v}%`} />
+                  <Bar dataKey="rate" name="Présence" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+          <Card className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  {columns.map((c) => (
+                    <th key={c} className="px-5 py-3">
+                      {c}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    {toArray(r).map((v, i) => (
+                      <td key={i} className="px-5 py-3 text-slate-700">
+                        {v}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         </div>
-
-        <div className="flex flex-col md:flex-row justify-center items-center">
-          <PieChart width={300} height={300}>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              labelLine={false}
-              outerRadius={100}
-              fill="#8884d8"
-              dataKey="value"
-              label={({ name, percent }) =>key( `${name} ${(percent * 100).toFixed(0)}%`)
-              }
-            >
-              {data.map((entry, index) => (
-                <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
-              ))}
-            </Pie>
-            <Tooltip />
-            <Legend />
-          </PieChart>
-          <div className="mt-6 md:mt-0 md:ml-12">
-            
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
-};
-
-export default Reports;
+}

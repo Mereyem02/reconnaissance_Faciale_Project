@@ -1,23 +1,22 @@
-const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
-const Employee = require('../models/Employee');
+const Admin = require('../models/Admins');
+const { signToken } = require('../middleware/auth');
+const { asyncHandler, HttpError } = require('../middleware/errors');
 
-exports.login = async (req, res) => {
-  const { email, password } = req.body;
-  const user = await Employee.findOne({ email });
-  if (!user) return res.status(404).json({ message: 'Utilisateur non trouvé' });
+exports.login = asyncHandler(async (req, res) => {
+  const { identifiant, motdepasse } = req.body || {};
+  if (!identifiant || !motdepasse) throw new HttpError(400, 'Identifiant et mot de passe requis');
 
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) return res.status(401).json({ message: 'Mot de passe incorrect' });
+  const admin = await Admin.findOne({ identifiant: String(identifiant) }).select('+motdepasse');
+  // Same message for unknown user and wrong password to avoid user enumeration.
+  if (!admin || !(await admin.verifyPassword(String(motdepasse)))) {
+    throw new HttpError(401, 'Identifiants incorrects');
+  }
 
-  const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1d' });
-  res.json({ token, user });
-};
+  res.json({ token: signToken(admin), admin: admin.toPublic() });
+});
 
-exports.register = async (req, res) => {
-  const { name, email, password, role } = req.body;
-  const hashed = await bcrypt.hash(password, 10);
-
-  const newUser = await Employee.create({ name, email, password: hashed, role });
-  res.status(201).json(newUser);
-};
+exports.me = asyncHandler(async (req, res) => {
+  const admin = await Admin.findById(req.user.sub);
+  if (!admin) throw new HttpError(404, 'Administrateur introuvable');
+  res.json({ admin: admin.toPublic() });
+});

@@ -1,206 +1,213 @@
-# Facial Recognition Employee Tracking System
+# FaceTrack: real-time facial-recognition attendance and on-site security
 
-A comprehensive employee attendance and behavior monitoring system powered by facial recognition technology. This full-stack application uses AI-powered face detection to track employee attendance, monitor work hours, and generate detailed reports.
+> **Software Engineering Internship, LafargeHolcim (Meknès, Morocco), June 2025**
+> Facial recognition application built with **MongoDB · Express.js · React.js · Node.js · face-api.js**
 
-## 🌟 Features
+FaceTrack watches a webcam feed and does the following in real time:
 
-- **Facial Recognition Authentication**: Secure login and attendance tracking using face-api.js
-- **Real-time Attendance Monitoring**: Track employee check-ins and check-outs in real-time
-- **Employee Management**: Complete CRUD operations for employee records
-- **Behavior Tracking**: Monitor and analyze employee behavior patterns
-- **Alert System**: Automated alerts for anomalies and important events
-- **Reports & Analytics**: Generate detailed reports with charts and export to PDF
-- **Admin Dashboard**: Comprehensive dashboard for administrators with analytics
-- **Real-time Updates**: Socket.io integration for live updates across the system
+- **detects, recognises and tracks** every face to record **employee attendance** and **movement** between zones of the site
+- uses **gesture tracking** (blink, head turn, smile on demand) so a **printed photo or a phone screen cannot be used to check in** for someone else
+- sends **security alerts** (fraud attempt, unknown person, restricted zone, drowsiness) to the dashboards as they happen, over WebSockets
 
-## 🚀 Technology Stack
-
-### Frontend
-- **React 18** - Modern UI library
-- **Vite** - Fast build tool and dev server
-- **React Router** - Client-side routing
-- **Tailwind CSS** - Utility-first CSS framework
-- **face-api.js** - Face detection and recognition
-- **Recharts** - Data visualization
-- **Framer Motion** - Animations
-- **Axios** - HTTP client
-
-### Backend
-- **Node.js** - JavaScript runtime
-- **Express 5** - Web application framework
-- **MongoDB** - NoSQL database
-- **Mongoose** - MongoDB ODM
-- **Socket.io** - Real-time bidirectional communication
-- **TensorFlow.js** - Machine learning
-- **JWT** - Authentication
-- **bcrypt** - Password hashing
-
-## 📋 Prerequisites
-
-Before you begin, ensure you have the following installed:
-- **Node.js** (v18 or higher recommended)
-- **npm** or **yarn**
-- **MongoDB** (local installation or MongoDB Atlas account)
-
-## 🔧 Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Mereyem02/reconnaissance_Faciale_Project.git
-   cd reconnaissance_Faciale_Project
-   ```
-
-2. **Install root dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Install client dependencies**
-   ```bash
-   cd client
-   npm install
-   cd ..
-   ```
-
-4. **Install server dependencies**
-   ```bash
-   cd server
-   npm install
-   cd ..
-   ```
-
-## ⚙️ Configuration
-
-1. **Create environment variables file**
-   
-   Create a `.env` file in the root directory with the following variables:
-   ```env
-   PORT=5000
-   MONGO_URI=your_mongodb_connection_string
-   JWT_SECRET=your_jwt_secret_key
-   ```
-
-2. **MongoDB Setup**
-   - For local MongoDB: Ensure MongoDB service is running
-   - For MongoDB Atlas: Create a cluster and get your connection string
-
-3. **Configure Client API URL**
-   
-   The client is configured to connect to `http://localhost:5000/api` by default. Update this in `client/src/App.jsx` if needed.
-
-## 🚀 Running the Application
-
-### Development Mode
-
-1. **Start the server**
-   ```bash
-   cd server
-   npm run dev
-   ```
-   The server will run on `http://localhost:5000`
-
-2. **Start the client** (in a new terminal)
-   ```bash
-   cd client
-   npm run dev
-   ```
-   The client will run on `http://localhost:5173`
-
-3. **Access the application**
-   
-   Open your browser and navigate to `http://localhost:5173`
-
-### Production Build
-
-1. **Build the client**
-   ```bash
-   cd client
-   npm run build
-   ```
-
-2. **Preview the production build**
-   ```bash
-   npm run preview
-   ```
-
-## 📁 Project Structure
-
-```
-reconnaissance_Faciale_Project/
-├── client/                 # React frontend application
-│   ├── public/            # Static assets
-│   ├── src/
-│   │   ├── components/    # Reusable React components
-│   │   ├── pages/         # Page components
-│   │   ├── App.jsx        # Main application component
-│   │   └── main.jsx       # Application entry point
-│   ├── package.json
-│   └── vite.config.js
-├── server/                # Express backend application
-│   ├── controllers/       # Route controllers
-│   ├── models/           # Mongoose models
-│   ├── routes/           # API routes
-│   ├── public/           # Static files (images, etc.)
-│   ├── server.js         # Server entry point
-│   └── package.json
-├── database/             # Database related files
-├── .env                  # Environment variables
-├── package.json          # Root package.json
-└── README.md            # This file
-```
-
-## 💡 Usage
-
-### For Administrators
-1. Log in with admin credentials
-2. Access the dashboard to view real-time statistics
-3. Manage employees (add, edit, delete)
-4. View attendance records
-5. Generate and export reports
-6. Configure alerts and notifications
-
-### For Employees
-1. Use facial recognition to log in
-2. Check in/out using the face recognition system
-3. View personal attendance history
-4. Track work hours
-
-## 🔒 Security Features
-
-- JWT-based authentication
-- Password hashing with bcrypt
-- Protected API routes
-- Secure facial recognition data storage
-- Environment variable configuration
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is part of an academic/research project. Please contact the repository owner for licensing information.
-
-## 👥 Authors
-
-- Mereyem02 - [GitHub Profile](https://github.com/Mereyem02)
-
-## 🙏 Acknowledgments
-
-- face-api.js for facial recognition capabilities
-- TensorFlow.js for machine learning models
-- The open-source community for various libraries and tools
-
-## 📞 Support
-
-For support, please open an issue in the GitHub repository or contact the project maintainers.
+[![CI](https://github.com/Mereyem02/reconnaissance_Faciale_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/Mereyem02/reconnaissance_Faciale_Project/actions/workflows/ci.yml)
 
 ---
 
-**Note**: This is a facial recognition system. Ensure you comply with local privacy laws and regulations when deploying this application in a production environment.
+## ✨ Features
+
+| Area | What it does |
+|---|---|
+| **Real-time face detection & recognition** | face-api.js (TinyFaceDetector + 68-point landmarks + 128-d face descriptors) runs in the browser at ~4 fps. Each face is matched against the enrolled employees (Euclidean distance, configurable threshold). |
+| **Multi-face tracking** | A centroid tracker gives each person a stable ID across frames. A majority vote over the last frames smooths the identity, so one bad frame does not mislabel anyone. |
+| **Attendance** | An enrolled employee seen at the camera is checked in automatically, once per day. Late arrivals are flagged, check-out can be recorded, and a daily present/absent view is available. |
+| **Movement monitoring** | The camera image is split into named zones (e.g. *Entrée · Hall · Sortie*). Each zone change is saved to a movement log for each employee. Entering a zone that is not in the employee's `authorizedZones` raises an alert. |
+| **Gesture tracking against fraud (liveness)** | Before a check-in is accepted, the person must perform **2 random gestures** within 12 s: *blink* (eye-aspect-ratio close→open cycle), *turn head left/right* (nose offset from the face centre), *smile* (expression net). A static photo cannot do this. The **server refuses any check-in that did not pass**. A failed attempt creates a `SPOOF_ATTEMPT` alert with a snapshot. |
+| **Security alerts** | `SPOOF_ATTEMPT`, `UNKNOWN_FACE` (unidentified person for more than 4 s), `UNAUTHORIZED_ZONE`, `MULTIPLE_FACES` (tailgating during a check-in), `DROWSINESS` (eyes closed for more than 3 s). Alerts appear instantly on every dashboard (toast + badge) and can be resolved. |
+| **Face enrollment** | Captures 5 webcam samples, or uses the uploaded photo, and stores only the descriptors, so recognition does not re-process images at runtime. |
+| **Dashboard & reports** | KPIs, a 7-day attendance chart, a live activity feed, and per-employee history (attendance, movements, alerts). Attendance reports can be exported to **PDF** and **CSV**. |
+| **Security** | JWT auth on every API route and on the Socket.IO handshake, bcrypt-hashed passwords, rate-limited login, Helmet, CORS allow-list, input validation, upload type/size limits. |
+| **DevOps** | Docker images + `docker compose`, and a GitHub Actions CI pipeline (tests + build + Docker build). |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["React (Vite) – camera station / dashboard"]
+    CAM[Webcam] --> FA[face-api.js<br/>detect · landmarks · descriptors · expressions]
+    FA --> TR[FaceTracker<br/>stable IDs · zones]
+    FA --> LV[Liveness<br/>random gesture challenge]
+    TR --> UI[Overlay & live log]
+    LV --> UI
+  end
+
+  TR -- "POST /movements" --> API
+  LV -- "POST /attendance/check-in<br/>(livenessVerified)" --> API
+  UI -- "POST /alerts" --> API
+
+  subgraph Server["Node.js · Express 5"]
+    API[REST API + JWT] --> DB[(MongoDB<br/>Mongoose)]
+    API --> IO[Socket.IO]
+  end
+
+  IO -- "attendance:new · movement:new · alert:new" --> Dash[Dashboards]
+```
+
+Recognition runs **on the client** (no video leaves the camera station). Only identities, events and, for alerts, a small JPEG snapshot are sent to the API.
+
+### How the anti-fraud gesture check works
+
+```
+known face, not yet checked in today
+        │
+        ▼
+random challenge, e.g. [BLINK, TURN_LEFT]          12 s timeout
+        │  per frame: EAR = (|p2−p6| + |p3−p5|) / (2·|p1−p4|)
+        │             yaw = (nose.x − jawLeft.x) / faceWidth − 0.5
+        │             smile = expressions.happy
+        ├── all gestures done ──► POST /attendance/check-in {livenessVerified:true} ✔
+        └── timeout / identity changed ──► SPOOF_ATTEMPT alert + snapshot, 30 s cooldown ✖
+```
+
+The logic is in [`client/src/lib/gestures.js`](client/src/lib/gestures.js) (pure functions, unit-tested). Tracking is in [`client/src/lib/tracker.js`](client/src/lib/tracker.js).
+
+---
+
+## 🧰 Tech stack
+
+- **Front-end:** React 18, Vite, React Router, Tailwind CSS, face-api.js, Recharts, Framer Motion, Socket.IO client, jsPDF
+- **Back-end:** Node.js, Express 5, Mongoose 8, Socket.IO, JWT, bcrypt, Multer, Helmet, express-rate-limit
+- **Database:** MongoDB
+- **Tooling:** Docker / Docker Compose, GitHub Actions, Vitest, `node:test` + Supertest, Postman/Bruno-friendly REST API
+
+---
+
+## 🚀 Getting started
+
+### Option A: Docker (recommended)
+
+```bash
+cp .env.example .env          # then set a strong JWT_SECRET
+docker compose up --build
+docker compose exec server npm run seed
+```
+
+Open **http://localhost:8080** and log in with `ADMIN_ID` / `ADMIN_PASSWORD` from `.env` (default `admin` / `ChangeMe!2025`).
+
+### Option B: local Node.js
+
+Requirements: Node.js 20+, MongoDB 6+ (local or Atlas).
+
+```bash
+cp .env.example .env                # edit MONGO_URI and JWT_SECRET
+npm run install:all
+npm run seed                        # creates the admin and demo employees
+npm run dev:server                  # API on http://localhost:5000
+npm run dev:client                  # UI on http://localhost:5173 (second terminal)
+```
+
+### First run
+
+1. **Employés → Ajouter**: create an employee, optionally with a photo.
+2. **Enregistrer le visage**: capture 5 webcam samples.
+3. **Surveillance en direct → Démarrer la caméra**: the employee is recognised, asked to perform two gestures, and checked in. Try it with a photo of the employee on your phone: the check-in is refused and an alert appears on the dashboard.
+
+> Browsers only allow camera access on `localhost` or over **HTTPS**. Deploy behind TLS for real use.
+
+---
+
+## ⚙️ Configuration (`.env`)
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `5000` | API port |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/facetrack` | MongoDB connection string |
+| `JWT_SECRET` | — (**required in production**) | Secret used to sign tokens |
+| `JWT_EXPIRES_IN` | `8h` | Session length |
+| `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed front-end origin(s), comma-separated |
+| `FACE_MATCH_THRESHOLD` | `0.5` | Max descriptor distance accepted for a check-in |
+| `WORKDAY_START` | `08:30` | Arrivals after this time are flagged late |
+| `ADMIN_ID` / `ADMIN_PASSWORD` | `admin` / `ChangeMe!2025` | Account created by the seed script |
+| `VITE_API_URL` (client) | `http://localhost:5000` | API URL used by the front-end |
+
+---
+
+## 📡 REST API
+
+All routes except `/api/auth/login` and `/api/health` require `Authorization: Bearer <token>`.
+
+| Method | Route | Description |
+|---|---|---|
+| `POST` | `/api/auth/login` | `{ identifiant, motdepasse }` → `{ token, admin }` |
+| `GET` | `/api/auth/me` | Current admin |
+| `GET` | `/api/employees?q=` | List / search employees |
+| `POST` / `PUT` | `/api/employees[/:id]` | Create / update (multipart, optional `photo`) |
+| `DELETE` | `/api/employees/:id` | Delete |
+| `PUT` | `/api/employees/:id/face` | `{ descriptors: number[128][] }`: enroll the face |
+| `GET` | `/api/employees/descriptors` | Recognition gallery for camera stations |
+| `GET` | `/api/employees/:id` | Employee + attendance, movements, alerts |
+| `POST` | `/api/attendance/check-in` | `{ employeeId, livenessVerified, challenge, distance, camera }` (refused with 403 and a `SPOOF_ATTEMPT` alert if liveness was not verified) |
+| `POST` | `/api/attendance/check-out` | `{ employeeId }` |
+| `GET` | `/api/attendance/today` | Present / absent / late for today |
+| `GET` | `/api/attendance?from=&to=&employee=` | History |
+| `POST` | `/api/movements` | `{ employeeId?, label, trackId, camera, fromZone?, toZone }` (raises `UNAUTHORIZED_ZONE` if needed) |
+| `GET` | `/api/movements?employee=&camera=` | Movement log |
+| `GET` / `POST` | `/api/alerts` | List (filters `resolved`, `type`) / create |
+| `PATCH` | `/api/alerts/:id/resolve` | Mark as handled |
+| `GET` | `/api/stats/overview` | Dashboard KPIs and 7-day trend |
+
+**Socket.IO events** (authenticated with the same JWT): `attendance:new`, `attendance:updated`, `movement:new`, `alert:new`, `alert:resolved`, `employee:updated`, `employee:deleted`.
+
+---
+
+## 📁 Project structure
+
+```
+├── client/                      React front-end (Vite + Tailwind)
+│   ├── public/models/           face-api.js model weights
+│   └── src/
+│       ├── components/          FaceRecognition (live camera), FaceEnrollment, Layout, …
+│       ├── lib/                 gestures.js (liveness), tracker.js (tracking), api, socket
+│       ├── pages/               Dashboard, LiveMonitoring, Attendance, Employees, Alerts, Reports
+│       └── context/ hooks/      Auth context, useFetch, useRealtime
+├── server/                      Express API
+│   ├── config/ middleware/      env, MongoDB, JWT auth, errors, uploads
+│   ├── models/                  Employee, Attendance, Movement, Alert, Admin
+│   ├── controllers/ routes/
+│   ├── scripts/seed.js          Admin + demo data
+│   └── tests/                   node:test + Supertest
+├── docker-compose.yml
+└── .github/workflows/ci.yml
+```
+
+---
+
+## 🧪 Tests
+
+```bash
+npm test                 # runs both suites
+npm --prefix server test # API: auth guard, validation, face matching, time utils
+npm --prefix client test # liveness state machine, EAR/yaw maths, face tracker
+```
+
+---
+
+## 🔒 Privacy & limitations
+
+- Face data is **biometric personal data**. In Morocco it falls under **Law 09-08** and requires a declaration/authorisation from the **CNDP**. Tell employees about the processing, keep data only as long as needed, and restrict who can access the dashboard.
+- Employee photos are stored on the server (`server/public/images`, git-ignored). Descriptors are never returned by the employee list endpoints.
+- Gesture-based liveness stops photos and static screens. A live video replay could in theory follow the random gestures, so high-security sites should add a depth or IR camera.
+- Zones are defined as vertical strips of one camera image. A multi-camera site uses one station per camera, each with its own location name.
+
+---
+
+## 👩‍💻 Author
+
+**Mereyem Elhaouzi**, Computer Engineering student at ENSA Oujda
+
+[GitHub](https://github.com/Mereyem02) · [GitLab](https://gitlab.com/mereyemelhaouzi407) · [LinkedIn](https://linkedin.com/in/mereyem-elhaouzi) · [Portfolio](https://mereyem-portfolio-3d.vercel.app/)
+
+## 📄 License
+
+MIT
